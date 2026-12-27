@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dompet Lucu - Financial Health Tracker</title>
+  <style>
+    :root {
+      --bg: #eef5ff;
+      --card: #ffffff;
+      --text: #1e2d44;
+      --muted: #64748b;
+      --blue: #2563eb;
+      --green: #16a34a;
+      --amber: #d97706;
+      --red: #dc2626;
+      --border: #dbeafe;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: 100%; max-width: 540px; }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.08);
+    }
+    .hero {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    }
+    .icon-box {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.9);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+    .icon-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .icon-mini {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      object-fit: cover;
+      vertical-align: middle;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pill.healthy { background: #dcfce7; color: var(--green); }
+    .pill.careful { background: #fef3c7; color: var(--amber); }
+    .pill.warning { background: #fee2e2; color: var(--red); }
+    .pill.neutral { background: #e2e8f0; color: var(--muted); }
+    .meter-wrap {
+      margin-top: 12px;
+      background: #e2e8f0;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat small { display: block; font-size: 0.72rem; color: var(--muted); }
+    .stat strong { font-size: 0.88rem; }
+    .green { color: var(--green); }
+    .amber { color: var(--amber); }
+    .red { color: var(--red); }
+    h3 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .title-left { display: flex; align-items: center; gap: 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input[type="text"] { flex: 1.4; min-width: 125px; }
+    input[type="number"] { flex: 1; min-width: 105px; }
+    select { background: #fff; }
+    button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    ul { list-style: none; padding: 0; margin: 10px 0 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 6px;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.88rem;
+    }
+    li:last-child { border-bottom: none; }
+    .done { text-decoration: line-through; color: var(--muted); }
+    .del {
+      background: #fee2e2;
+      color: var(--red);
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      margin-left: 8px;
+    }
+    .badge {
+      background: #dbeafe;
+      color: var(--blue);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card hero" id="heroCard">
+      <div class="icon-box">
+        <img id="mainMascot" src="assets/cat-icon.jpeg" alt="Maskot utama" />
+      </div>
+      <div style="flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:1.05rem;">Financial Health Rate</strong>
+          <span class="pill neutral" id="healthPill">NEUTRAL</span>
+        </div>
+        <p id="healthSummary" style="margin:6px 0 0; font-size:0.86rem; color:var(--muted);">
+          Belum ada data. Catat pemasukan dan pengeluaran untuk melihat rasio.
+        </p>
+        <div class="meter-wrap">
+          <div class="meter-bar" id="meterBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary">
+        <div class="stat">
+          <small><img class="icon-mini" src="assets/pemasukan.jpeg" alt="Income" /> Pemasukan</small>
+          <strong class="green" id="totalIncome">Rp 0</strong>
+        </div>
+        <div class="stat">
+          <small><img class="icon-mini" src="assets/shopping.jpeg" alt="Spend" /> Pengeluaran</small>
+          <strong class="red" id="totalExpense">Rp 0</strong>
+        </div>
+        <div class="stat">
+          <small><img class="icon-mini" src="assets/cat-dance.jpeg" alt="Ratio" /> Sisa / Rasio</small>
+          <strong id="ratioText">Rp 0 (0%)</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span class="title-left">
+          <img class="icon-mini" src="assets/pemasukan.jpeg" alt="Transaksi" />
+          Catat Pemasukan &amp; Pengeluaran
+        </span>
+      </h3>
+      <div class="row">
+        <select id="txType">
+          <option value="expense">Pengeluaran (Shopping)</option>
+          <option value="income">Pemasukan (Income)</option>
+        </select>
+        <input type="text" id="txName" placeholder="Contoh: Gaji / Belanja" />
+        <input type="number" id="txAmount" placeholder="Nominal (Rp)" min="0" />
+        <button onclick="addTx()">+ Tambah</button>
+      </div>
+      <ul id="txList"></ul>
+    </div>
+
+    <div class="card">
+      <h3>
+        <span class="title-left">
+          <img class="icon-mini" src="assets/billing.jpeg" alt="Billing" />
+          Daftar Billing / Tagihan
+        </span>
+        <span class="badge" id="billBadge">0 belum bayar</span>
+      </h3>
+      <div class="row">
+        <input type="text" id="billName" placeholder="Contoh: Listrik / WiFi" />
+        <input type="number" id="billAmount" placeholder="Nominal (Rp)" min="0" />
+        <button onclick="addBill()">+ Billing</button>
+      </div>
+      <ul id="billList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const fmt = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    let state = JSON.parse(localStorage.getItem('dompetIconV1')) || { txs: [], bills: [] };
+
+    function save() {
+      localStorage.setItem('dompetIconV1', JSON.stringify(state));
+      render();
+    }
+
+    function addTx() {
+      const type = document.getElementById('txType').value;
+      const name = document.getElementById('txName').value.trim();
+      const amount = Number(document.getElementById('txAmount').value);
+      if (!name || amount <= 0) return alert('Isi nama dan nominal yang valid.');
+      state.txs.unshift({ id: Date.now(), type, name, amount });
+      document.getElementById('txName').value = '';
+      document.getElementById('txAmount').value = '';
+      save();
+    }
+
+    function delTx(id) {
+      state.txs = state.txs.filter(t => t.id !== id);
+      save();
+    }
+
+    function addBill() {
+      const name = document.getElementById('billName').value.trim();
+      const amount = Number(document.getElementById('billAmount').value);
+      if (!name || amount <= 0) return alert('Isi nama dan nominal tagihan.');
+      state.bills.unshift({ id: Date.now(), name, amount, paid: false });
+      document.getElementById('billName').value = '';
+      document.getElementById('billAmount').value = '';
+      save();
+    }
+
+    function toggleBill(id) {
+      const b = state.bills.find(x => x.id === id);
+      if (b) b.paid = !b.paid;
+      save();
+    }
+
+    function delBill(id) {
+      state.bills = state.bills.filter(b => b.id !== id);
+      save();
+    }
+
+    function render() {
+      const income = state.txs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = state.txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const remaining = income - expense;
+      const unpaidBills = state.bills.filter(b => !b.paid);
+
+      const ratio = income > 0 ? (expense / income) * 100 : (expense > 0 ? 100 : 0);
+      const ratioRounded = ratio.toFixed(1);
+
+      document.getElementById('totalIncome').textContent = fmt(income);
+      document.getElementById('totalExpense').textContent = fmt(expense);
+      document.getElementById('ratioText').textContent = `${fmt(remaining)} (${ratioRounded}%)`;
+      document.getElementById('billBadge').textContent = `${unpaidBills.length} belum bayar`;
+
+      const pill = document.getElementById('healthPill');
+      const summary = document.getElementById('healthSummary');
+      const meter = document.getElementById('meterBar');
+      const mascot = document.getElementById('mainMascot');
+
+      meter.style.width = `${Math.min(ratio, 100)}%`;
+
+      if (income === 0 && expense === 0) {
+        pill.className = 'pill neutral';
+        pill.textContent = 'NEUTRAL';
+        meter.style.background = '#94a3b8';
+        mascot.src = 'assets/cat-icon.jpeg';
+        summary.textContent = 'Belum ada transaksi. Rasio pengeluaran 0%.';
+      } else if (expense > income) {
+        pill.className = 'pill warning';
+        pill.textContent = 'WARNING';
+        meter.style.background = 'var(--red)';
+        mascot.src = 'assets/shopping.jpeg';
+        summary.textContent = `Pengeluaran melebihi pemasukan (${ratioRounded}%). Defisit ${fmt(Math.abs(remaining))}.`;
+      } else if (ratio > 90) {
+        pill.className = 'pill careful';
+        pill.textContent = 'CAREFUL';
+        meter.style.background = 'var(--amber)';
+        mascot.src = 'assets/billing.jpeg';
+        summary.textContent = `Rasio pengeluaran ${ratioRounded}% (>90%). Sisa ${fmt(remaining)}, tahan belanja dulu.`;
+      } else {
+        pill.className = 'pill healthy';
+        pill.textContent = 'HEALTHY';
+        meter.style.background = 'var(--green)';
+        mascot.src = 'assets/cat-dance.jpeg';
+        const billNote = unpaidBills.length ? ` Ada ${unpaidBills.length} billing aktif.` : '';
+        summary.textContent = `Rasio pengeluaran ${ratioRounded}%. Sisa ${fmt(remaining)}.${billNote}`;
+      }
+
+      document.getElementById('txList').innerHTML = state.txs.map(t => `
+        <li>
+          <span>
+            <img class="icon-mini" src="assets/${t.type === 'income' ? 'pemasukan.jpeg' : 'shopping.jpeg'}" alt="" />
+            ${t.name}
+          </span>
+          <span>
+            <strong class="${t.type === 'income' ? 'green' : 'red'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</strong>
+            <button class="del" onclick="delTx(${t.id})">x</button>
+          </span>
+        </li>
+      `).join('');
+
+      document.getElementById('billList').innerHTML = state.bills.map(b => `
+        <li>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" ${b.paid ? 'checked' : ''} onchange="toggleBill(${b.id})" />
+            <span class="${b.paid ? 'done' : ''}"><img class="icon-mini" src="assets/billing.jpeg" alt="" /> ${b.name}</span>
+          </label>
+          <span>
+            <strong class="${b.paid ? 'done' : ''}">${fmt(b.amount)}</strong>
+            <button class="del" onclick="delBill(${b.id})">x</button>
+          </span>
+        </li>
+      `).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
